@@ -7,7 +7,7 @@
       <font-awesome-icon icon="fa-solid fa-download" />
     </BigButton>
     <AccessibleModal :inline="inline" id="firmware_update_modal" ref="firmware_update_modal" width="620px" :show_footer=false>
-      <template v-slot:title>{{ inline ? $t('message.system.menu.firmware') : updateButtonTitle }}</template>
+      <template v-slot:title>{{ inline ? $t('message.system.pages.firmware.title') : updateButtonTitle }}</template>
 
       <!-- As a page (System menu): the state, what's new, then the actions -->
       <div v-if="inline" class="settings-page">

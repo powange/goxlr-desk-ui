@@ -927,7 +927,22 @@ export default {
                 power: {
                     intro: "Ce que l'application fait toute seule quand elle s'arrête, quand l'ordinateur se met en veille et quand il se réveille. La liste à droite ne s'active que si l'action est cochée."
                 },
+                appUpdate: {
+                    title: "Mise à jour de l'application",
+                    state: {
+                        current: "GoXLR Desk est à jour",
+                        available: "La version {version} est disponible",
+                        unknown: "Pas encore d'information de mise à jour",
+                    },
+                    checking: "Recherche d'une mise à jour…",
+                    installed: "Installée",
+                    latest: "Dernière version",
+                    check: "Rechercher une mise à jour",
+                    releasePage: "Nouveautés",
+                    hint: "Vérifié au démarrage de GoXLR Desk, puis une fois par jour. Sous Windows, la mise à jour s'installe d'ici et GoXLR Desk redémarre tout seul.",
+                },
                 firmware: {
+                    title: "Mise à jour du firmware",
                     intro: "Le logiciel interne de la GoXLR. Le canal (Stable ou Bêta) se choisit dans les paramètres de l'application.",
                     state: {
                         current: "Votre firmware est à jour",
@@ -1036,6 +1051,7 @@ export default {
             title: "Système",
             menu: {
                 firmware: "Mise à jour du firmware",
+                updates: "Mise à jour",
             },
 
             powerButton: "Actions d'alimentation",
