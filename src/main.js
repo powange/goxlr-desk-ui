@@ -30,7 +30,7 @@ import {
     faUpLong, faDownLong, faRepeat, faWaveSquare, faSquare, faSquareCheck, faDownload, faFolderPlus, faPen,
     faScissors, faCropSimple, faRotateLeft, faFileImport, faTrashCan, faWandMagicSparkles,
     faSliders, faTableCellsLarge, faShuffle, faLightbulb, faFileLines, faChevronUp, faChevronDown, faVolumeHigh, faUpRightFromSquare,
-    faCircleExclamation, faKeyboard, faCircle, faArrowUp, faQuestion, faTriangleExclamation,
+    faCircleExclamation, faKeyboard, faCircle, faArrowUp, faQuestion, faTriangleExclamation, faFolderOpen,
 } from "@fortawesome/free-solid-svg-icons";
 import {createI18n} from "vue-i18n";
 import {messages} from "@/lang/config.js";
@@ -42,7 +42,7 @@ library.add(
     faTurnUp, faHeadphones, faUpLong, faDownLong, faRepeat, faWaveSquare, faSquare, faSquareCheck, faDownload,
     faFolderPlus, faPen, faScissors, faCropSimple, faRotateLeft, faFileImport, faTrashCan, faWandMagicSparkles,
     faSliders, faTableCellsLarge, faShuffle, faLightbulb, faFileLines, faChevronUp, faChevronDown, faVolumeHigh, faUpRightFromSquare, faCircleExclamation, faKeyboard, faCircle,
-    faArrowUp, faQuestion, faTriangleExclamation
+    faArrowUp, faQuestion, faTriangleExclamation, faFolderOpen
 );
 
 

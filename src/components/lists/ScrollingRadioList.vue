@@ -39,6 +39,10 @@ export default {
 <template>
   <VerticalScrollingContainer ref="container" :max-height="maxHeight" padding="0px 4px">
     <RadioList ref="radioList" v-bind="$attrs" :scroll-top="getScrollTop">
+      <!-- The buttons on each item, passed on when given -->
+      <template v-if="$slots['item-actions']" #item-actions="scope">
+        <slot name="item-actions" v-bind="scope"></slot>
+      </template>
       <slot></slot>
     </RadioList>
   </VerticalScrollingContainer>

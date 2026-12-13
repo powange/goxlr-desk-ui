@@ -1154,6 +1154,14 @@ export default {
 
         versionCheck: {
             updateAvailable: "Update Available",
+            installUpdate: "Install v{version}",
+            installTitle: "Install GoXLR Desk v{version}",
+            installText: "The update is downloaded and checked, then installed: Windows asks for administrator rights, GoXLR Desk closes while it's installed and starts again on its own.",
+            changes: "What's new in this version",
+            install: "Install",
+            downloading: "Downloading the update… {progress}%",
+            installing: "Installing the update, GoXLR Desk will restart…",
+            updateFailed: "The update failed: {error}",
             firmwareDirectionAvailable: "Firmware {direction} Available",
             firmwareDirections: {
                 update: "Update",
@@ -1217,6 +1225,11 @@ export default {
             rename: "Rename",
             renameFolder: "Rename Folder",
             renameFolderLabel: "Rename the {name} folder",
+            editSampleLabel: "Edit {name}",
+            renameSampleLabel: "Rename {name}",
+            duplicateSampleLabel: "Duplicate {name}",
+            moveSampleLabel: "Move {name} to another folder",
+            deleteSampleLabel: "Delete {name}",
             renameSample: "Rename Sample",
             moveTo: "Move to...",
             moveTitle: "Move {name}",

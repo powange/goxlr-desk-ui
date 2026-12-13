@@ -53,6 +53,7 @@
           <EffectsTab ref="effects" @on-effect-preset-change="onEffectPresetChange"/>
         </Tab>
         <Tab id="sampler" v-if="!isDeviceMini()" icon="fa-solid fa-table-cells-large" :name="$t('message.navigation.sampler')">
+          <div class="sampler-wrap">
           <div class="sampler-page">
             <Panel :title="$t('message.navigation.samples')" class="sampler-library">
               <SampleHandler ref="sampleHandler"/>
@@ -62,6 +63,7 @@
                           @edit-sample="(path, name, focus) => $refs.sampleHandler.editSample(path, name, focus)"
                           @rename-sample="(path, name, focus) => $refs.sampleHandler.renameSample(path, name, focus)"/>
             </div>
+          </div>
           </div>
         </Tab>
         <Tab id="routing" icon="fa-solid fa-shuffle" :name="$t('message.navigation.routing')">
@@ -719,16 +721,26 @@ export default {
 }
 
 /* Library and buttons side by side, the selected button's samples below across the page */
+/* The library takes two thirds, the buttons one third; one under the other when it's narrow */
+#main .sampler-wrap {
+  container-type: inline-size;
+}
+
 #main .sampler-page {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   align-items: stretch;
   gap: 16px;
   padding: var(--page-gutter);
 }
 
+@container (max-width: 1000px) {
+  #main .sampler-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 #main .sampler-library {
-  flex: 0 1 460px;
   min-width: 0;
 }
 
@@ -742,10 +754,10 @@ export default {
   flex-direction: column;
 }
 
-/* Its own row, from the left edge */
+/* Its own row, the whole width */
 #main .sampler-page .button-samples {
-  flex: 0 0 100%;
-  max-width: 100%;
+  grid-column: 1 / -1;
+  min-width: 0;
   box-sizing: border-box;
 }
 

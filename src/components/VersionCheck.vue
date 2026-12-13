@@ -1,24 +1,48 @@
 <template>
   <div v-if="hasVersion()" class="version">
     GoXLR Desk v{{ getVersion() }}
-    <span v-if="outdated()"> - <a :href="release_path" target="_blank">{{ $t('message.versionCheck.updateAvailable') }}</a></span>
+    <template v-if="outdated()">
+      <!-- Windows: installed from here. Elsewhere: the release's page -->
+      <span v-if="canInstall()"> - <button ref="installButton" type="button" class="link" @click="askInstall">
+        {{ $t('message.versionCheck.installUpdate', { version: latestVersion() }) }}</button></span>
+      <span v-else> - <a :href="releasePage()" target="_blank">{{ $t('message.versionCheck.updateAvailable') }}</a></span>
+    </template>
     <span v-if="firmware_different()"> - <span class="click" @click="$emit('firmware-click')">{{ $t('message.versionCheck.firmwareDirectionAvailable', { direction: getFirmwareDirectionLabel() }) }}</span></span>
+  </div>
+  <div v-if="updateProgress() !== undefined" class="update-state" role="status">{{ updateProgress() }}</div>
+  <div v-if="updateError() !== undefined" class="update-state error" role="alert">
+    {{ $t('message.versionCheck.updateFailed', { error: updateError() }) }}
   </div>
   <div v-if="incompatibleDriver()" class="warning-wrap">
       <a class="warning" href="https://utility.frostycoolslug.com/update-site/drivers/TC-Helicon_GoXLR_Driver_5.68.zip" target="_blank">
         {{ $t('message.versionCheck.incompatibleDriver') }}
       </a>
   </div>
+
+  <Teleport to="body">
+    <AccessibleModal ref="installModal" id="appUpdateInstall">
+      <template v-slot:title>{{ $t('message.versionCheck.installTitle', { version: latestVersion() }) }}</template>
+      <p class="install-text">{{ $t('message.versionCheck.installText') }}</p>
+      <p class="install-text"><a :href="releasePage()" target="_blank">{{ $t('message.versionCheck.changes') }}</a></p>
+      <template v-slot:footer>
+        <ModalButton @click="install">{{ $t('message.versionCheck.install') }}</ModalButton>
+        <ModalButton ref="installCancel" @click="$refs.installModal.closeModal()">{{ $t('message.modalButtons.cancel') }}</ModalButton>
+      </template>
+    </AccessibleModal>
+  </Teleport>
 </template>
 
 <script>
 import {store} from "@/store";
 import {driverPreVOD, firmwareSupportsMix2, hasDriverVersion, isDeviceMini, versionEqualTo, versionNewerOrEqualTo} from "@/util/util";
 import AccessibleModal from "@/components/design/modal/AccessibleModal.vue";
+import ModalButton from "@/components/design/modal/ModalButton.vue";
+import {websocket} from "@/util/sockets";
 
 export default {
   name: "VersionCheck",
-  components: {AccessibleModal},
+  emits: ["firmware-click"],
+  components: {AccessibleModal, ModalButton},
 
   data: function () {
     return {
@@ -47,6 +71,72 @@ export default {
                   this.release_path = data.html_url;
                 })
           });
+    },
+
+    // The daemon checks for updates itself (since 1.0.2): its answer, when it has one
+    appUpdate() {
+      const config = store.getConfig();
+      return (config === undefined || config === null) ? undefined : config.app_update;
+    },
+
+    latestVersion() {
+      const update = this.appUpdate();
+      if (update !== undefined && update.latest !== null) {
+        return update.latest.version;
+      }
+      return this.version;
+    },
+
+    releasePage() {
+      const update = this.appUpdate();
+      if (update !== undefined && update.latest !== null && update.latest.page) {
+        return update.latest.page;
+      }
+      return this.release_path;
+    },
+
+    canInstall() {
+      const update = this.appUpdate();
+      return update !== undefined && update.supported && update.latest !== null && update.latest.newer
+          && !this.isBusy();
+    },
+
+    isBusy() {
+      const state = this.appUpdate() === undefined ? undefined : this.appUpdate().state;
+      return state === "Installing" || (state !== undefined && state !== null && state.Downloading !== undefined);
+    },
+
+    updateProgress() {
+      const update = this.appUpdate();
+      if (update === undefined) return undefined;
+      if (update.state === "Installing") {
+        return this.$t('message.versionCheck.installing');
+      }
+      if (update.state !== null && typeof update.state === "object" && update.state.Downloading !== undefined) {
+        return this.$t('message.versionCheck.downloading', { progress: update.state.Downloading });
+      }
+      return undefined;
+    },
+
+    updateError() {
+      const update = this.appUpdate();
+      if (update !== undefined && update.state !== null && typeof update.state === "object" && update.state.Failed !== undefined) {
+        return update.state.Failed;
+      }
+      return undefined;
+    },
+
+    askInstall() {
+      this.$refs.installModal.openModal(this.$refs.installCancel, this.$refs.installButton);
+    },
+
+    install() {
+      this.$refs.installModal.closeModal();
+      websocket.send_daemon_command("InstallAppUpdate").catch((error) => {
+        store.setAccessibilityNotification("assertive", this.$t('message.versionCheck.updateFailed', {
+          error: (error && error.Error) ? error.Error : String(error)
+        }));
+      });
     },
 
     hasVersion() {
@@ -80,6 +170,11 @@ export default {
     outdated() {
       if (store.daemonVersion() === undefined) {
         return false;
+      }
+      // The daemon's answer: only a newer version is an update
+      const update = this.appUpdate();
+      if (update !== undefined && update.latest !== null) {
+        return update.latest.newer;
       }
       return this.isOutdated(store.daemonVersion(), this.version);
     },
@@ -213,6 +308,30 @@ export default {
   color: var(--c-accent);
   cursor: pointer;
   text-decoration: underline;
+}
+
+.version button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--c-accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.update-state {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--c-muted);
+}
+
+.update-state.error {
+  color: var(--c-danger);
+}
+
+.install-text {
+  margin: 0 0 8px;
 }
 
 .warning-wrap {
