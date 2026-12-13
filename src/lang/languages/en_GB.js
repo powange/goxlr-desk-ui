@@ -899,7 +899,22 @@ export default {
                 power: {
                     intro: "What the app does by itself when it stops, when the computer goes to sleep and when it wakes up. The list on the right is only active when the action is on."
                 },
+                appUpdate: {
+                    title: "Application update",
+                    state: {
+                        current: "GoXLR Desk is up to date",
+                        available: "Version {version} is available",
+                        unknown: "No update information yet",
+                    },
+                    checking: "Checking for an update…",
+                    installed: "Installed",
+                    latest: "Latest release",
+                    check: "Check for an update",
+                    releasePage: "What's new",
+                    hint: "Checked when GoXLR Desk starts, then once a day. On Windows, an update is installed from here and GoXLR Desk restarts on its own.",
+                },
                 firmware: {
+                    title: "Firmware update",
                     intro: "The GoXLR's own software. The channel (Stable or Beta) is chosen in the app settings.",
                     state: {
                         current: "Your firmware is up to date",
@@ -964,6 +979,7 @@ export default {
             title: "System",
             menu: {
                 firmware: "Firmware update",
+                updates: "Updates",
             },
 
             powerButton: "Power Action",
