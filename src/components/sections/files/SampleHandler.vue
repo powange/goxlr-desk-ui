@@ -186,8 +186,8 @@ export default {
       return this.$t('message.sampleManager.renameSample');
     },
 
-    openNameModal() {
-      this.$refs.nameModal.openModal(this.$refs.nameInput, this.$refs.newFolderButton);
+    openNameModal(returnFocus) {
+      this.$refs.nameModal.openModal(this.$refs.nameInput, returnFocus || this.$refs.newFolderButton);
     },
 
     openNewFolder() {
@@ -205,14 +205,15 @@ export default {
       this.openNameModal();
     },
 
-    renameSample(path, name) {
+    // Also called from the sampler's list (returnFocus: the button that asked)
+    renameSample(path, name, returnFocus) {
       // Only the name is edited, the extension (the file's format) is kept.
       let dot = name.lastIndexOf('.');
       this.mode = 'renameSample';
       this.target = path;
       this.nameValue = dot > 0 ? name.substring(0, dot) : name;
       this.extension = dot > 0 ? name.substring(dot) : '';
-      this.openNameModal();
+      this.openNameModal(returnFocus);
     },
 
     confirmName() {
@@ -279,8 +280,8 @@ export default {
 
     // ---------- Editing and duplicating ----------
 
-    editSample(path, name) {
-      this.$refs.editor.open(path, name, undefined);
+    editSample(path, name, returnFocus) {
+      this.$refs.editor.open(path, name, returnFocus);
     },
 
     duplicateSample(path) {

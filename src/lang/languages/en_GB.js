@@ -570,6 +570,9 @@ export default {
                 // Button at the bottom of the Sample List
                 addSample: "+",
                 addSampleLabel: "Add Sample",
+                editSampleLabel: "Edit {name}",
+                renameSampleLabel: "Rename {name}",
+                sampleMissing: "This file is no longer in the samples folder",
                 sampleSelector: {
                     parentDirectory: "Parent Directory",
                     addButton: "Add",
