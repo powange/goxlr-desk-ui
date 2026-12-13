@@ -63,10 +63,6 @@
                :options="getSampleOptions()"
                :selected="selected"
                @selection-changed="(id) => selected = id"
-               :menu="getSampleMenu()"
-               menu_id="browser_sample_menu"
-               :scroll-top="getMenuScrollOffset"
-               @menu-selected="sampleMenuSelected"
                :draggable="true"
                @item-dragstart="onSampleDragStart"
                @item-dragend="onSampleDragEnd"
@@ -79,6 +75,13 @@
                 :aria-label="$t(isPreviewing(option.id) ? 'message.sampleManager.stopPreview' : 'message.sampleManager.playPreview', { name: option.label })"
                 :title="$t(isPreviewing(option.id) ? 'message.sampleManager.stop' : 'message.sampleManager.listen')">
           <font-awesome-icon :icon="isPreviewing(option.id) ? 'fa-solid fa-stop' : 'fa-solid fa-play'"/>
+        </button>
+        <!-- The actions, as buttons (rather than in a menu) -->
+        <button v-for="action in getSampleActions()" :key="action.slug" class="itemAction"
+                :class="{ danger: action.slug === 'delete' }"
+                @click.prevent.stop="runAction(action.slug, option.id)" @dblclick.stop
+                :title="action.title" :aria-label="$t(action.label, { name: option.label })">
+          <font-awesome-icon :icon="action.icon"/>
         </button>
       </template>
     </RadioList>
@@ -293,22 +296,22 @@ export default {
 
     // ---------- Menu ----------
 
-    getSampleMenu() {
+    getSampleActions() {
       return [
-        {name: this.$t('message.sampleManager.edit'), slug: "edit"},
-        {name: this.$t('message.sampleManager.rename'), slug: "rename"},
-        {name: this.$t('message.sampleManager.duplicate'), slug: "duplicate"},
-        {name: this.$t('message.sampleManager.moveTo'), slug: "move"},
-        {name: this.$t('message.sampleManager.delete'), slug: "delete"},
+        {slug: "edit", icon: "fa-solid fa-scissors", title: this.$t('message.sampleManager.edit'), label: 'message.sampleManager.editSampleLabel'},
+        {slug: "rename", icon: "fa-solid fa-pen", title: this.$t('message.sampleManager.rename'), label: 'message.sampleManager.renameSampleLabel'},
+        {slug: "duplicate", icon: "fa-solid fa-copy", title: this.$t('message.sampleManager.duplicate'), label: 'message.sampleManager.duplicateSampleLabel'},
+        {slug: "move", icon: "fa-solid fa-folder-open", title: this.$t('message.sampleManager.moveTo'), label: 'message.sampleManager.moveSampleLabel'},
+        {slug: "delete", icon: "fa-solid fa-trash", title: this.$t('message.sampleManager.delete'), label: 'message.sampleManager.deleteSampleLabel'},
       ];
     },
 
-    sampleMenuSelected(event) {
-      let path = this.pathOf(event.item);
+    runAction(slug, id) {
+      let path = this.pathOf(id);
       let name = this.nameOf(path);
-      switch (event.option.slug) {
+      switch (slug) {
         case "edit":
-          this.edit(event.item);
+          this.edit(id);
           break;
         case "rename":
           this.$emit('rename-sample', path, name);
@@ -330,21 +333,6 @@ export default {
       this.stopPlayback();
       let path = this.pathOf(id);
       this.$emit('edit-sample', path, this.nameOf(path));
-    },
-
-    // The menu is placed from the button's offset, which doesn't account for scrolling: add up
-    // the scrolling of the containers between the list and the element the menu is placed against.
-    getMenuScrollOffset() {
-      let list = this.$refs.sampleList !== undefined ? this.$refs.sampleList.$el : undefined;
-      if (list === undefined || list === null) {
-        return 0;
-      }
-      let stop = list.offsetParent;
-      let offset = 0;
-      for (let element = list.parentElement; element !== null && element !== stop; element = element.parentElement) {
-        offset += element.scrollTop;
-      }
-      return offset;
     },
 
     // ---------- Multiple selection ----------
@@ -632,9 +620,24 @@ export default {
   cursor: pointer;
 }
 
-.itemPlay {
+.itemPlay, .itemAction {
   padding: 6px;
   color: inherit;
+}
+
+.itemAction {
+  background-color: transparent;
+  border: 0;
+  cursor: pointer;
+  opacity: .75;
+}
+
+.itemAction:hover, .itemAction:focus-visible {
+  opacity: 1;
+}
+
+.itemAction.danger:hover {
+  color: var(--c-danger);
 }
 
 .folderAction:hover, .folderAction:focus {
