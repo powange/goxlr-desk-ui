@@ -1,5 +1,5 @@
 <template>
-  <GroupContainer :title="$t('message.sampler.pads.title')">
+  <GroupContainer class="pads-card" :title="$t('message.sampler.pads.title')">
     <div class="pad-panel">
       <div class="pad-row">
         <span class="field-label">{{ $t('message.sampler.banks.bankTitle') }}</span>
@@ -105,6 +105,7 @@
 
 
     <AudioVisualiser
+        class="visualiser"
         :active-bank="activeBank"
         :active-button="activeButton"
         :active-sample="parseInt(activeSample)"
@@ -696,10 +697,21 @@ export default {
 </script>
 
 <style scoped>
+/* The panel fills its card (a third of the page), within reason */
+.pads-card {
+  min-width: 0;
+}
+
+.pads-card > :deep(.content) {
+  width: 100%;
+  justify-content: center;
+}
+
 .pad-panel {
   display: grid;
   gap: 14px;
-  width: 360px;
+  width: 100%;
+  max-width: 520px;
   padding: 6px 0 4px;
 }
 
@@ -857,10 +869,16 @@ button {
   gap: 10px;
 }
 
+/* The waveform takes about twice the list's width */
 .sample-list {
-  flex: 1 1 280px;
+  flex: 1 1 260px;
   min-width: 220px;
   container-type: inline-size;
+}
+
+.visualiser {
+  flex: 2 1 520px;
+  min-width: 0;
 }
 
 /* The length and format only when the name still has room */

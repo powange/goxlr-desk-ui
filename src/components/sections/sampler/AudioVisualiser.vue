@@ -1,5 +1,5 @@
 <template>
-  <WidgetContainer style="width: fit-content;" max_width="fit-content">
+  <WidgetContainer max-width="none">
     <template v-slot:title>{{ $t('message.sampler.samples.waveform.title') }}</template>
     <div
         class="content"
@@ -18,7 +18,7 @@
 
       <div
           ref="wrapper"
-          style="position: relative; width: 500px; background-color: var(--c-bg)"
+          class="wave-wrapper"
           role="group"
           :aria-label="$t('message.sampler.samples.waveform.title')"
       >
@@ -111,6 +111,9 @@ export default {
       stepper: 10,
 
       wavesurfer: undefined,
+      // The waveform's width follows the card: the handles are placed again when it changes
+      wrapperWidth: 0,
+      resizeObserver: undefined,
     };
   },
 
@@ -335,7 +338,7 @@ export default {
     resolvePercentages() {
       if (this.activeSample === -1) {
         this.leftPosition = 0;
-        this.rightPosition = 480;
+        this.rightPosition = this.$refs.wrapper.clientWidth - this.$refs.right.clientWidth;
         return;
       }
 
@@ -529,9 +532,26 @@ export default {
       progressColor: themeColour("text-soft"),
     });
     window.addEventListener("themechange", this.applyThemeColours);
+
+    this.wrapperWidth = this.$refs.wrapper.clientWidth;
+    this.resolvePercentages();
+    this.resizeObserver = new ResizeObserver(() => {
+      const width = this.$refs.wrapper.clientWidth;
+      if (width === this.wrapperWidth || this.movingLeft || this.movingRight) return;
+      this.wrapperWidth = width;
+      // Redrawn at the new width, and the handles put back at their percentages
+      if (this.sampleName !== "") {
+        this.wavesurfer.drawBuffer();
+      }
+      this.resolvePercentages();
+    });
+    this.resizeObserver.observe(this.$refs.wrapper);
   },
 
   beforeUnmount() {
+    if (this.resizeObserver !== undefined) {
+      this.resizeObserver.disconnect();
+    }
     window.removeEventListener("themechange", this.applyThemeColours);
     this.wavesurfer.destroy();
   },
@@ -546,12 +566,9 @@ export default {
     },
 
     cover_right_width() {
-      return (
-          this.$refs.wrapper.clientWidth -
-          this.rightPosition -
-          this.$refs.right.clientWidth +
-          "px"
-      );
+      // Follows wrapperWidth: computed again when the waveform is resized
+      const width = this.wrapperWidth || this.$refs.wrapper.clientWidth;
+      return width - this.rightPosition - this.$refs.right.clientWidth + "px";
     },
 
     cover_right_left() {
@@ -661,12 +678,21 @@ export default {
   background-color: var(--c-bg);
 }
 
+.wave-wrapper {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 240px;
+  background-color: var(--c-bg);
+}
+
 .content {
+  box-sizing: border-box;
+  width: 100%;
   height: 100%;
   padding-top: 6px;
   padding-bottom: 6px;
 
-  display: inline-flex;
+  display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
 }
