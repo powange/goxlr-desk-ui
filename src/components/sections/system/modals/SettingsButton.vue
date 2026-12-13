@@ -49,6 +49,24 @@
                           :description="$t('message.system.settings.ttsOnButtonAccessibility')"/>
         </SettingsCard>
 
+        <!-- Recordings named after what's said in them (speech recognition, downloaded when on) -->
+        <SettingsCard v-if="speechNaming() !== undefined && speechNaming().supported"
+                      :title="$t('message.system.pages.settings.sampler')">
+          <BooleanSetting :label="$t('message.system.pages.settings.speechNaming')"
+                          :help="$t('message.system.pages.settings.speechNamingHelp')"
+                          :enabled="speechNaming().enabled" @change="setSpeechNaming"
+                          :description="$t('message.system.pages.settings.speechNaming')"/>
+          <ListSetting v-if="speechNaming().enabled" :value="speechLanguage()" :options="getSpeechLanguages()"
+                       :help="$t('message.system.pages.settings.speechLanguageHelp')"
+                       :description="$t('message.system.pages.settings.speechLanguage')"
+                       :label="$t('message.system.pages.settings.speechLanguage')" @change="setSpeechLanguage"/>
+          <SettingRow v-if="speechNaming().enabled" :label="$t('message.system.pages.settings.speechEngine')">
+            <span class="speech-state" :class="{ error: speechError() !== undefined }" role="status">{{ speechState() }}</span>
+            <button v-if="speechError() !== undefined" type="button" class="settings-action"
+                    @click="setSpeechNaming(true)">{{ $t('message.system.pages.settings.speechRetry') }}</button>
+          </SettingRow>
+        </SettingsCard>
+
         <SettingsCard :title="$t('message.system.pages.settings.updates')">
           <ListSetting :value="getFirmwareSource()" :options="getFirmwareSourceKeys()"
                        :help="$t('message.system.pages.settings.firmwareSourceHelp')"
@@ -411,6 +429,55 @@ export default {
       websocket.send_daemon_command({"SetShowTrayIcon": value});
     },
 
+    speechNaming() {
+      const config = store.getConfig();
+      return (config === undefined || config === null) ? undefined : config.speech_naming;
+    },
+
+    setSpeechNaming(value) {
+      websocket.send_daemon_command({"SetSpeechNaming": value});
+    },
+
+    speechLanguage() {
+      return this.speechNaming().language || "auto";
+    },
+
+    setSpeechLanguage(value) {
+      websocket.send_daemon_command({"SetSpeechNamingLanguage": value === "auto" ? null : value});
+    },
+
+    // Languages Whisper knows well, named in the interface's language
+    getSpeechLanguages() {
+      const codes = ["fr", "en", "de", "es", "it", "pt", "nl", "pl", "ru", "uk", "tr", "sv", "ja", "ko", "zh", "ar"];
+      let names;
+      try {
+        names = new Intl.DisplayNames([this.$i18n.locale.replace("_", "-"), "en"], {type: "language"});
+      } catch {
+        names = undefined;
+      }
+      const options = codes.map((code) => ({key: code, value: names ? names.of(code) : code}))
+          .sort((a, b) => a.value.localeCompare(b.value));
+      return [{key: "auto", value: this.$t('message.system.pages.settings.speechAuto')}, ...options];
+    },
+
+    speechError() {
+      const engine = this.speechNaming().engine;
+      return (engine !== null && typeof engine === "object" && engine.Failed !== undefined) ? engine.Failed : undefined;
+    },
+
+    speechState() {
+      const engine = this.speechNaming().engine;
+      if (engine === "Ready") return this.$t('message.system.pages.settings.speechReady');
+      if (engine === "NotInstalled") return this.$t('message.system.pages.settings.speechNotInstalled');
+      if (engine !== null && typeof engine === "object" && engine.Downloading !== undefined) {
+        return this.$t('message.system.pages.settings.speechDownloading', {progress: engine.Downloading});
+      }
+      if (this.speechError() !== undefined) {
+        return this.$t('message.system.pages.settings.speechFailed', {error: this.speechError()});
+      }
+      return "";
+    },
+
     isTTSAvailable() {
       if (store.getConfig() === undefined) {
         return false;
@@ -508,4 +575,12 @@ export default {
 </script>
 
 <style scoped>
+.speech-state {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+.speech-state.error {
+  color: var(--c-danger);
+}
 </style>
