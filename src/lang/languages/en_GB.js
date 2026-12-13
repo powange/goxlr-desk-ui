@@ -1154,6 +1154,14 @@ export default {
 
         versionCheck: {
             updateAvailable: "Update Available",
+            installUpdate: "Install v{version}",
+            installTitle: "Install GoXLR Desk v{version}",
+            installText: "The update is downloaded and checked, then installed: Windows asks for administrator rights, GoXLR Desk closes while it's installed and starts again on its own.",
+            changes: "What's new in this version",
+            install: "Install",
+            downloading: "Downloading the update… {progress}%",
+            installing: "Installing the update, GoXLR Desk will restart…",
+            updateFailed: "The update failed: {error}",
             firmwareDirectionAvailable: "Firmware {direction} Available",
             firmwareDirections: {
                 update: "Update",

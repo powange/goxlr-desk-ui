@@ -103,6 +103,14 @@ export default {
         },
         versionCheck: {
             updateAvailable: "Mise à jour disponible",
+            installUpdate: "Installer la v{version}",
+            installTitle: "Installer GoXLR Desk v{version}",
+            installText: "La mise à jour est téléchargée et vérifiée, puis installée : Windows demande les droits d'administrateur, GoXLR Desk se ferme pendant l'installation puis redémarre tout seul.",
+            changes: "Nouveautés de cette version",
+            install: "Installer",
+            downloading: "Téléchargement de la mise à jour… {progress} %",
+            installing: "Installation de la mise à jour, GoXLR Desk va redémarrer…",
+            updateFailed: "La mise à jour a échoué : {error}",
             firmwareDirectionAvailable: "{direction} du firmware disponible",
             firmwareDirections: {
                 update: "Mise à jour",
