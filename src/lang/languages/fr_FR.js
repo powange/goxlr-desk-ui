@@ -591,6 +591,9 @@ export default {
                 // Button at the bottom of the Sample List
                 addSample: "+",
                 addSampleLabel: "Ajouter un son",
+                editSampleLabel: "Éditer {name}",
+                renameSampleLabel: "Renommer {name}",
+                sampleMissing: "Ce fichier n'est plus dans le dossier des sons",
                 sampleSelector: {
                     parentDirectory: "Répertoire parent",
                     addButton: "Ajouter",

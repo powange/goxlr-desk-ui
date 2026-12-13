@@ -55,10 +55,12 @@
         <Tab id="sampler" v-if="!isDeviceMini()" icon="fa-solid fa-table-cells-large" :name="$t('message.navigation.sampler')">
           <div class="sampler-page">
             <Panel :title="$t('message.navigation.samples')" class="sampler-library">
-              <SampleHandler/>
+              <SampleHandler ref="sampleHandler"/>
             </Panel>
             <div class="sampler-device">
-              <SamplerTab ref="sampler" @on-sample-bank-change="onSampleBankChange" @sample-drop="onSampleDrop"/>
+              <SamplerTab ref="sampler" @on-sample-bank-change="onSampleBankChange" @sample-drop="onSampleDrop"
+                          @edit-sample="(path, name, focus) => $refs.sampleHandler.editSample(path, name, focus)"
+                          @rename-sample="(path, name, focus) => $refs.sampleHandler.renameSample(path, name, focus)"/>
             </div>
           </div>
         </Tab>

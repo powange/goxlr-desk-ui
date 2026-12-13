@@ -62,25 +62,42 @@
     </div>
   </GroupContainer>
   <GroupContainer class="button-samples" :title="$t('message.sampler.samplesTitle')">
-    <RadioSelection
-        :title="$t('message.sampler.samples.samplesTitle')"
-        group="sampler_samples"
-        max-width="200px"
-        :options="getSampleOptions()"
-        :selected="activeSample"
-        @selection-changed="setActiveSample"
-        :label="$t('message.sampler.samples.samplesLabel', { activeButton: activeButton, activeBank: activeBank })"
-    >
-      <ButtonItem
-          id="add_sample"
-          ref="add_sample_button"
-          :label="$t('message.sampler.samples.addSampleLabel')"
-          :text="$t('message.sampler.samples.addSample')"
-          :centered="true"
-          @click="this.$refs.add_sample_modal.openModal($refs.sample_selector, $refs.add_sample_button);"
-      >+
-      </ButtonItem>
-    </RadioSelection>
+    <!-- Widens with the card: the names (and, with room, their length and format) are shown in full -->
+    <WidgetContainer class="sample-list" max-width="none">
+      <template #title>{{ $t('message.sampler.samples.samplesTitle') }}</template>
+      <ScrollingRadioList
+          group="sampler_samples"
+          :options="getSampleOptions()"
+          :selected="activeSample"
+          @selection-changed="setActiveSample"
+          :label="$t('message.sampler.samples.samplesLabel', { activeButton: activeButton, activeBank: activeBank })"
+      >
+        <template #item-actions="{ option }">
+          <!-- The same editor and renaming as the samples library -->
+          <button type="button" class="item-action" :disabled="getSamplePath(option.label) === undefined"
+                  :title="$t('message.sampleManager.edit')"
+                  :aria-label="$t('message.sampler.samples.editSampleLabel', { name: option.label })"
+                  @click.prevent.stop="editSample(option.label, $event)">
+            <font-awesome-icon icon="fa-solid fa-scissors"/>
+          </button>
+          <button type="button" class="item-action" :disabled="getSamplePath(option.label) === undefined"
+                  :title="$t('message.sampleManager.rename')"
+                  :aria-label="$t('message.sampler.samples.renameSampleLabel', { name: option.label })"
+                  @click.prevent.stop="renameSample(option.label, $event)">
+            <font-awesome-icon icon="fa-solid fa-pen"/>
+          </button>
+        </template>
+        <ButtonItem
+            id="add_sample"
+            ref="add_sample_button"
+            :label="$t('message.sampler.samples.addSampleLabel')"
+            :text="$t('message.sampler.samples.addSample')"
+            :centered="true"
+            @click="this.$refs.add_sample_modal.openModal($refs.sample_selector, $refs.add_sample_button);"
+        >+
+        </ButtonItem>
+      </ScrollingRadioList>
+    </WidgetContainer>
     <Slider :title="$t('message.sampler.samples.gain')" :id=0 :slider-min-value=0 :slider-max-value=200
             :text-suffix="$t('message.suffixes.percentage')" :slider-value=getSampleVolume() @value-changed="setVolume"
             :store-path="getStorePath()" :disabled="isVolumeDisabled()" @blur="commitValue"
@@ -182,7 +199,8 @@ import AppButton from "@/components/design/AppButton.vue";
 import {store} from "@/store";
 import SelectMenu from "@/components/design/SelectMenu.vue";
 import AudioVisualiser from "@/components/sections/sampler/AudioVisualiser.vue";
-import RadioSelection from "@/components/lists/RadioSelection.vue";
+import ScrollingRadioList from "@/components/lists/ScrollingRadioList.vue";
+import WidgetContainer from "@/components/containers/WidgetContainer.vue";
 import GroupContainer from "@/components/containers/GroupContainer.vue";
 import ButtonItem from "@/components/lists/ButtonItem.vue";
 import AccessibleModal from "@/components/design/modal/AccessibleModal.vue";
@@ -195,7 +213,8 @@ import SamplerLighting from "@/components/sections/sampler/SamplerLighting.vue";
 import {getDraggedSamples, isSampleDrag} from "@/util/sampleDrag";
 
 export default {
-  emits: ["on-sample-bank-change", "sample-drop"],
+  // edit-sample / rename-sample: (path in the samples folder, file name, element to give the focus back to)
+  emits: ["on-sample-bank-change", "sample-drop", "edit-sample", "rename-sample"],
 
   name: "SamplerTab",
   components: {AppButton, SelectMenu, 
@@ -208,7 +227,8 @@ export default {
     AccessibleModal,
     ButtonItem,
     GroupContainer,
-    RadioSelection,
+    ScrollingRadioList,
+    WidgetContainer,
     AudioVisualiser,
   },
 
@@ -321,9 +341,75 @@ export default {
     getSampleOptions() {
       let samples = [];
       this.getSamples().forEach((sample, index) => {
-        samples.push({id: index.toString(), label: sample.name});
+        let path = this.getSamplePath(sample.name);
+        samples.push({
+          id: index.toString(),
+          label: sample.name,
+          icon: path === undefined ? "fa-solid fa-triangle-exclamation" : "fa-solid fa-music",
+          detail: path === undefined ? undefined : this.describeSample(sample.name),
+          badgeLabel: path === undefined ? this.$t('message.sampler.samples.sampleMissing') : undefined,
+        });
       });
       return samples;
+    },
+
+    // The sampler only knows file names: the file's path in the samples folder (its sub folder)
+    getSamplePath(name) {
+      let files = store.getSampleFiles();
+      if (files === undefined || files === null) {
+        return undefined;
+      }
+      for (let key of Object.keys(files)) {
+        let path = key.replace(/\\/g, '/');
+        if (path.split('/').pop() === name) {
+          return path;
+        }
+      }
+      return undefined;
+    },
+
+    // "0:03.2 · WAV", as in the samples library
+    describeSample(name) {
+      let parts = [];
+      let path = this.getSamplePath(name);
+      let info = path === undefined ? undefined : this.getSampleInfo(path);
+      if (info !== undefined && info.duration !== undefined && info.duration !== null) {
+        let minutes = Math.floor(info.duration / 60);
+        let seconds = (info.duration - minutes * 60).toFixed(1).padStart(4, '0');
+        parts.push(`${minutes}:${seconds}`);
+      }
+      let dot = name.lastIndexOf('.');
+      if (dot > 0) {
+        parts.push(name.substring(dot + 1).toUpperCase());
+      }
+      if (path !== undefined && path.includes('/')) {
+        parts.unshift(path.split('/').slice(0, -1).join('/'));
+      }
+      return parts.length > 0 ? parts.join(' · ') : undefined;
+    },
+
+    getSampleInfo(path) {
+      let files = store.getSampleFiles();
+      for (let key of Object.keys(files)) {
+        if (key.replace(/\\/g, '/') === path) {
+          return files[key];
+        }
+      }
+      return undefined;
+    },
+
+    editSample(name, event) {
+      let path = this.getSamplePath(name);
+      if (path !== undefined) {
+        this.$emit("edit-sample", path, name, event.currentTarget);
+      }
+    },
+
+    renameSample(name, event) {
+      let path = this.getSamplePath(name);
+      if (path !== undefined) {
+        this.$emit("rename-sample", path, name, event.currentTarget);
+      }
     },
 
     isPlaying(button) {
@@ -761,6 +847,44 @@ button {
   background-color: transparent;
   padding: 0;
   margin-left: 5px;
+}
+
+/* The card's content takes its whole width: the list grows, the waveform goes below when it's narrow */
+.button-samples > :deep(.content) {
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sample-list {
+  flex: 1 1 280px;
+  min-width: 220px;
+  container-type: inline-size;
+}
+
+/* The length and format only when the name still has room */
+@container (max-width: 380px) {
+  .sample-list :deep(.detail) {
+    display: none;
+  }
+}
+
+.sample-list .item-action {
+  margin: 0;
+  padding: 6px 7px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sample-list .item-action:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.sample-list .item-action:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
 }
 
 .openButton {
